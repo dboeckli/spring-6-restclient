@@ -11,10 +11,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.ui.Model;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.MockitoAnnotations.openMocks;
@@ -50,6 +52,39 @@ class BeerWebControllerTest {
         verify(model).addAttribute("currentPage", 0);
         verify(model).addAttribute("totalPages", 1);
         verify(model).addAttribute("totalElements", 2L);
+    }
+
+    @Test
+    void testGetBeersWithDefaultsWhenNoParametersAreGiven() {
+        // Given
+        Page<BeerDTO> beerPage = new PageImpl<>(List.of(), Pageable.ofSize(25).withPage(0), 0L);
+        when(beerClient.listBeers(isNull(), isNull(), isNull(), eq(0), eq(25))).thenReturn(beerPage);
+
+        // When
+        String viewName = controller.getBeers(null, null, model);
+
+        // Then
+        assertEquals("beers", viewName);
+        verify(model).addAttribute("currentPage", 0);
+        verify(model).addAttribute("totalPages", 0);
+        verify(model, never()).addAttribute(eq("startPage"), any());
+        verify(model, never()).addAttribute(eq("endPage"), any());
+    }
+
+    @Test
+    void testGetBeersWithoutPages() {
+        // Given
+        Page<BeerDTO> beerPage = new PageImpl<>(List.of(), Pageable.ofSize(25).withPage(0), 0L);
+        when(beerClient.listBeers(isNull(), isNull(), isNull(), anyInt(), anyInt())).thenReturn(beerPage);
+
+        // When
+        String viewName = controller.getBeers(0, 25, model);
+
+        // Then
+        assertEquals("beers", viewName);
+        verify(model).addAttribute("totalPages", 0);
+        verify(model, never()).addAttribute(eq("startPage"), any());
+        verify(model, never()).addAttribute(eq("endPage"), any());
     }
 
     @Test

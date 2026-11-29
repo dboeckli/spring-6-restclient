@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -225,10 +226,9 @@ class BeerClientImplWithTestContainerIT {
 
         beerClient.deleteBeer(beerDto.getId());
 
-        assertThrows(HttpClientErrorException.class, () -> {
-            // should error
-            beerClient.getBeerById(beerDto.getId());
-        });
+        UUID beerId = beerDto.getId();
+
+        assertThrows(HttpClientErrorException.class, () -> beerClient.getBeerById(beerId));
     }
 
     @Test

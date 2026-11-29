@@ -19,7 +19,7 @@ public class StubHttpServer {
 
     public StubHttpServer() throws IOException {
         this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        this.server.createContext("/", (exchange) -> {
+        this.server.createContext("/", exchange -> {
             Response current = this.response.get();
             byte[] body = current.body().getBytes(StandardCharsets.UTF_8);
             int length = body.length;

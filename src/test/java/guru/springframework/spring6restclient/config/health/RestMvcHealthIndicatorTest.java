@@ -68,7 +68,7 @@ class RestMvcHealthIndicatorTest {
     }
 
     @Test
-    void reportsDownWhenServerIsNotReachable() throws IOException {
+    void reportsDownWhenServerIsNotReachable() {
         String closedUrl = this.server.baseUrl();
         this.server.stop();
         RestMvcHealthIndicator indicator = new RestMvcHealthIndicator(closedUrl);

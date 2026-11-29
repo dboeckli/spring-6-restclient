@@ -68,7 +68,7 @@ class AuthServerHealthIndicatorTest {
     }
 
     @Test
-    void reportsDownWhenServerIsNotReachable() throws IOException {
+    void reportsDownWhenServerIsNotReachable() {
         String closedUrl = this.server.baseUrl();
         this.server.stop();
         AuthServerHealthIndicator indicator = new AuthServerHealthIndicator(closedUrl);

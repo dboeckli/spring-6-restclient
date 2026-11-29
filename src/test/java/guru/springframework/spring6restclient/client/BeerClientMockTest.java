@@ -5,11 +5,8 @@ import guru.springframework.spring6restclient.dto.BeerDTO;
 import guru.springframework.spring6restclient.dto.BeerStyle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.restclient.test.autoconfigure.RestClientTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -30,7 +27,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.ObjectMapper;
 
@@ -60,13 +56,7 @@ public class BeerClientMockTest {
     MockRestServiceServer server;
 
     @Autowired
-    RestTemplateBuilder restTemplateBuilderConfigured;
-
-    @Autowired
     ObjectMapper objectMapper;
-
-    @Mock
-    RestTemplateBuilder mockRestTemplateBuilder;
 
     BeerDTO dto;
 
@@ -110,8 +100,6 @@ public class BeerClientMockTest {
 
     @BeforeEach
     void setUp() {
-        MockitoAnnotations.openMocks(this);
-
         ClientRegistration clientRegistration = clientRegistrationRepository.findByRegistrationId("springauth");
 
         OAuth2AccessToken token = new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, "test", Instant.MIN,
@@ -119,15 +107,9 @@ public class BeerClientMockTest {
 
         when(manager.authorize(any())).thenReturn(new OAuth2AuthorizedClient(clientRegistration, "test", token));
 
-        RestTemplate restTemplate = restTemplateBuilderConfigured.build();
-        server = MockRestServiceServer.bindTo(restTemplate).build();
-        when(mockRestTemplateBuilder.build()).thenReturn(restTemplate);
-
-        // NOTE: RestClient is built using the mockRestTemplateBuilder.
-        // beerClient = new
-        // BeerClientImpl(RestClient.builder(mockRestTemplateBuilder.build()));
-        beerClient = new BeerClientImpl(
-                RestClient.builder(mockRestTemplateBuilder.build()).requestInterceptor(oAuthClientInterceptor));
+        RestClient.Builder restClientBuilder = RestClient.builder().requestInterceptor(oAuthClientInterceptor);
+        server = MockRestServiceServer.bindTo(restClientBuilder).build();
+        beerClient = new BeerClientImpl(restClientBuilder);
         dto = getBeerDto();
         dtoJson = objectMapper.writeValueAsString(dto);
     }
@@ -153,13 +135,40 @@ public class BeerClientMockTest {
     }
 
     @Test
+    void testListBeersWithAllQueryParams() {
+        String response = objectMapper.writeValueAsString(getPagePayload());
+
+        URI uri = UriComponentsBuilder.fromUriString(BeerClientImpl.LIST_BEER_PATH)
+            .queryParam("beerName", "ALE")
+            .queryParam("beerStyle", "ALE")
+            .queryParam("showInventory", true)
+            .queryParam("pageNumber", 1)
+            .queryParam("pageSize", 10)
+            .build()
+            .toUri();
+
+        server.expect(method(HttpMethod.GET))
+            .andExpect(requestTo(uri))
+            .andExpect(header("Authorization", BEARER_TEST))
+            .andExpect(queryParam("beerStyle", "ALE"))
+            .andExpect(queryParam("showInventory", "true"))
+            .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+
+        Page<BeerDTO> responsePage = beerClient.listBeers("ALE", BeerStyle.ALE, true, 1, 10);
+
+        assertThat(responsePage.getContent()).hasSize(1);
+    }
+
+    @Test
     void testDeleteNotFound() {
         server.expect(method(HttpMethod.DELETE))
             .andExpect(requestToUriTemplate(BeerClientImpl.DELETE_BEER_BY_ID_PATH, dto.getId()))
             .andExpect(header("Authorization", BEARER_TEST))
             .andRespond(withResourceNotFound());
 
-        assertThrows(HttpClientErrorException.class, () -> beerClient.deleteBeer(dto.getId()));
+        UUID beerId = dto.getId();
+
+        assertThrows(HttpClientErrorException.class, () -> beerClient.deleteBeer(beerId));
 
         server.verify();
     }

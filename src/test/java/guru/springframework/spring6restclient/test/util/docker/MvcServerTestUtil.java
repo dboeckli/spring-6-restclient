@@ -22,7 +22,7 @@ public class MvcServerTestUtil {
                         page.getTotalElements());
                 return page.getTotalElements() >= 503;
             }
-            catch (Exception e) {
+            catch (Exception _) {
                 return false;
             }
         });

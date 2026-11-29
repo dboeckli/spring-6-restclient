@@ -16,6 +16,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BeerClientImpl implements BeerClient {
 
+    @SuppressWarnings("java:S1075")
     public static final String BEER_PATH = "/api/v1/beer";
 
     public static final String GET_BEER_BY_ID_PATH = BEER_PATH + "/getBeerById/{beerId}";

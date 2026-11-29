@@ -4,45 +4,47 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Component
 @Slf4j
 public class AuthServerHealthIndicator implements HealthIndicator {
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
     private final String authServerUrl;
 
     private boolean wasDownLastCheck = true;
 
     public AuthServerHealthIndicator(@Value("${security.auth-server-health-url}") String authServerUrl) {
-        this.restTemplate = new RestTemplateBuilder().build();
+        this.restClient = RestClient.create();
         this.authServerUrl = authServerUrl;
     }
 
     @Override
     public Health health() {
         try {
-            String response = restTemplate.getForObject(authServerUrl + "/actuator/health", String.class);
+            String response = this.restClient.get()
+                .uri(this.authServerUrl + "/actuator/health")
+                .retrieve()
+                .body(String.class);
             if (response != null && response.contains("\"status\":\"UP\"")) {
-                if (wasDownLastCheck) {
-                    log.info("Auth server is ready again under {}", authServerUrl);
+                if (this.wasDownLastCheck) {
+                    log.info("Auth server is ready again under {}", this.authServerUrl);
                 }
-                wasDownLastCheck = false;
+                this.wasDownLastCheck = false;
                 return Health.up().build();
             }
             else {
-                log.warn("Auth server is not reporting UP status at {}", authServerUrl);
-                wasDownLastCheck = true;
+                log.warn("Auth server is not reporting UP status at {}", this.authServerUrl);
+                this.wasDownLastCheck = true;
                 return Health.down().build();
             }
         }
         catch (Exception e) {
-            log.warn("Auth server is not reachable at {}", authServerUrl, e);
-            wasDownLastCheck = true;
+            log.warn("Auth server is not reachable at {}", this.authServerUrl, e);
+            this.wasDownLastCheck = true;
             return Health.down(e).build();
         }
     }

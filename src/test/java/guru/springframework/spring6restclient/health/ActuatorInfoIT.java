@@ -57,8 +57,7 @@ class ActuatorInfoIT {
             Object json = OBJECT_MAPPER.readValue(body, Object.class);
             return OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(json);
         }
-        catch (Exception e) {
-            // Falls kein valides JSON: unverändert zurückgeben
+        catch (Exception _) {
             return body;
         }
     }

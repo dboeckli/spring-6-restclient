@@ -4,45 +4,47 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Component
 @Slf4j
 public class RestMvcHealthIndicator implements HealthIndicator {
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
 
     private final String restMvcUrl;
 
     private boolean wasDownLastCheck = true;
 
     public RestMvcHealthIndicator(@Value("${rest.mvcUrl}") String restMvcUrl) {
-        this.restTemplate = new RestTemplateBuilder().build();
+        this.restClient = RestClient.create();
         this.restMvcUrl = restMvcUrl;
     }
 
     @Override
     public Health health() {
         try {
-            String response = restTemplate.getForObject(restMvcUrl + "/actuator/health", String.class);
+            String response = this.restClient.get()
+                .uri(this.restMvcUrl + "/actuator/health")
+                .retrieve()
+                .body(String.class);
             if (response != null && response.contains("\"status\":\"UP\"")) {
-                if (wasDownLastCheck) {
-                    log.info("MVC server is ready again under {}", restMvcUrl);
+                if (this.wasDownLastCheck) {
+                    log.info("MVC server is ready again under {}", this.restMvcUrl);
                 }
-                wasDownLastCheck = false;
+                this.wasDownLastCheck = false;
                 return Health.up().build();
             }
             else {
-                log.warn("MVC server is not reporting UP status at {}", restMvcUrl);
-                wasDownLastCheck = true;
+                log.warn("MVC server is not reporting UP status at {}", this.restMvcUrl);
+                this.wasDownLastCheck = true;
                 return Health.down().build();
             }
         }
         catch (Exception e) {
-            log.warn("MVC server is not reachable at {}", restMvcUrl, e);
-            wasDownLastCheck = true;
+            log.warn("MVC server is not reachable at {}", this.restMvcUrl, e);
+            this.wasDownLastCheck = true;
             return Health.down(e).build();
         }
     }

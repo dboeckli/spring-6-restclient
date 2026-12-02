@@ -1,8 +1,9 @@
 package guru.springframework.spring6restclient.config;
 
+import java.util.Objects;
+
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.boot.restclient.autoconfigure.RestTemplateBuilderConfigurer;
+import org.springframework.boot.restclient.autoconfigure.RestClientBuilderConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
@@ -11,13 +12,9 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.DefaultUriBuilderFactory;
 
 @Configuration
-public class RestTemplateBuilderConfig {
-
-    @Value("${rest.mvcUrl}")
-    String mvcUrl;
+public class RestClientConfig {
 
     @Value("${rest.gatewayUrl}")
     String gatewayUrl;
@@ -35,19 +32,10 @@ public class RestTemplateBuilderConfig {
     }
 
     @Bean
-    public RestClient.Builder restClientBuilder(RestTemplateBuilder restTemplateBuilder) {
-        return RestClient.builder(restTemplateBuilder.build());
-    }
+    RestClient.Builder restClientBuilder(RestClientBuilderConfigurer configurer, OAuthClientInterceptor interceptor) {
+        Objects.requireNonNull(this.gatewayUrl, "rest.gatewayUrl must be configured");
 
-    @Bean
-    RestTemplateBuilder restTemplateBuilder(RestTemplateBuilderConfigurer configurer,
-            OAuthClientInterceptor interceptor) {
-
-        assert gatewayUrl != null;
-
-        return configurer.configure(new RestTemplateBuilder())
-            .additionalInterceptors(interceptor)
-            .uriTemplateHandler(new DefaultUriBuilderFactory(gatewayUrl));
+        return configurer.configure(RestClient.builder()).baseUrl(this.gatewayUrl).requestInterceptor(interceptor);
     }
 
 }

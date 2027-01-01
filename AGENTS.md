@@ -48,9 +48,20 @@ is needed here. On a normal host (Windows/CI) this does not apply either.
 
 - Naming matters: `*Test` = unit (surefire), `*IT` = integration (failsafe). A `*Test` class will
   not run during `verify`'s failsafe phase and vice versa.
-- `BeerClientImplWithTestContainerIT` uses Testcontainers: MySQL, Kafka, `spring-6-auth-server`,
-  `spring-6-rest-mvc` and `spring-6-gateway` images (`domboeckli/*` tags track the respective app's
-  Helm chart version, lowercase `-snapshot`). It needs Docker and the pullable images.
+- Integration tests (except `BeerClientImplWithTestContainerIT`) start `compose.yaml` via
+  Testcontainers `ComposeContainer` built by `ComposeTestSupport` (per-test project name, reserved
+  dynamic host ports passed as `*_HOST_PORT` env vars, dynamic properties for auth-server,
+  gateway and rest-mvc URLs). `Spring6RestclientApplicationIT` starts the full stack;
+  `BeerWebControllerIT` and `BeerListPageIT` start only auth-server, mysql, kafka, rest-mvc and
+  gateway. `compose.yaml` must not contain `container_name`; host ports stay configurable via env
+  with dev defaults.
+- `ActuatorInfoTest` and `WebJarTest` run with profile `test` without containers. Local dev
+  (`./mvnw spring-boot:run`) still uses spring-boot-docker-compose; `skip.in-tests: true` prevents
+  it from starting during tests.
+- `BeerClientImplWithTestContainerIT` uses Testcontainers `GenericContainer`: MySQL, Kafka,
+  `spring-6-auth-server`, `spring-6-rest-mvc` and `spring-6-gateway` images (`domboeckli/*` tags
+  track the respective app's Helm chart version, lowercase `-snapshot`). It needs Docker and the
+  pullable images and stays unchanged.
 
 ## Architecture
 

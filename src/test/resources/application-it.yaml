@@ -9,19 +9,9 @@ spring:
     virtual:
       enabled: true
 
-  docker:
-    compose:
-      enabled: true
-      stop:
-        command: down  
-      skip:
-        in-tests: false  
   
   security:
     oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:9000
       client:
         registration:
           springauth:

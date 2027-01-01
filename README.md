@@ -21,6 +21,9 @@ Required other modules up and running:
 
 All components are started automatically with the help of docker-compose.
 
+Integration tests start `compose.yaml` via Testcontainers `ComposeContainer` with dynamic host
+ports; local development keeps using spring-boot-docker-compose.
+
 Without Gateway
 
 ```mermaid
@@ -262,7 +265,9 @@ You can use the actuator rest call to verify via port 30085
 
 The sandbox consists of the app (Spring Boot, port 8085) plus MySQL, Kafka, an auth-server
 (port 9000), the rest-mvc backend (port 8081) and the gateway, provided by `compose.yaml`. The
-services start automatically via spring-boot-docker-compose when the app boots.
+services start automatically via spring-boot-docker-compose when the app boots. Integration tests
+start the same compose stack via Testcontainers `ComposeContainer` using reserved dynamic host
+ports (`*_HOST_PORT`).
 
 ### Start the sandbox (opencode-sandbox-kit)
 

@@ -11,8 +11,7 @@ and exposes a Thymeleaf web UI.
   tests, Helm lint/template. `./mvnw verify` also runs the unit tests.
 - Unit tests only: `./mvnw test`. Single test: `./mvnw test -Dtest=Spring6RestclientApplicationTest#methodName`.
 - `./mvnw clean install` additionally builds the Docker image and packages the Helm chart into
-  `target/helm/repo/`. Skip the Docker build with `-Dskip.docker.build=true` /
-  `-Dskip.start.stop.springboot=true`.
+  `target/helm/repo/`. Skip the Docker build with `-Dskip.docker.build=true`.
 - Start locally: `./mvnw spring-boot:run` (app on `:8085`, requires auth-server on `:9000` and
   rest-mvc on `:8081`).
 
@@ -49,9 +48,20 @@ is needed here. On a normal host (Windows/CI) this does not apply either.
 
 - Naming matters: `*Test` = unit (surefire), `*IT` = integration (failsafe). A `*Test` class will
   not run during `verify`'s failsafe phase and vice versa.
-- `BeerClientImplWithTestContainerIT` uses Testcontainers: MySQL, Kafka, `spring-6-auth-server`,
-  `spring-6-rest-mvc` and `spring-6-gateway` images (`domboeckli/*` tags track the respective app's
-  Helm chart version, lowercase `-snapshot`). It needs Docker and the pullable images.
+- Integration tests (except `BeerClientImplWithTestContainerIT`) start `compose.yaml` via
+  Testcontainers `ComposeContainer` built by `ComposeTestSupport` (per-test project name, reserved
+  dynamic host ports passed as `*_HOST_PORT` env vars, dynamic properties for auth-server,
+  gateway and rest-mvc URLs). `Spring6RestclientApplicationIT` starts the full stack;
+  `BeerWebControllerIT` and `BeerListPageIT` start only auth-server, mysql, kafka, rest-mvc and
+  gateway. `compose.yaml` must not contain `container_name`; host ports stay configurable via env
+  with dev defaults.
+- `ActuatorInfoTest` and `WebJarTest` run with profile `test` without containers. Local dev
+  (`./mvnw spring-boot:run`) still uses spring-boot-docker-compose; `skip.in-tests: true` prevents
+  it from starting during tests.
+- `BeerClientImplWithTestContainerIT` uses Testcontainers `GenericContainer`: MySQL, Kafka,
+  `spring-6-auth-server`, `spring-6-rest-mvc` and `spring-6-gateway` images (`domboeckli/*` tags
+  track the respective app's Helm chart version, lowercase `-snapshot`). It needs Docker and the
+  pullable images and stays unchanged.
 
 ## Architecture
 

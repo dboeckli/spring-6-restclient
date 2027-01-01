@@ -1,6 +1,5 @@
 services:
   mysql:
-    container_name: mysql
     image: mysql:26.10.0
     environment:
       MYSQL_DATABASE: restmvcdb
@@ -8,18 +7,18 @@ services:
       MYSQL_PASSWORD: password
       MYSQL_ROOT_PASSWORD: password
     ports:
-      - "3306:3306"  
+      - "${MYSQL_HOST_PORT:-3306}:3306"
     expose:
       - "3306"
     healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "restadmin", "-ppassword" ]
-      interval: 10s
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--protocol=TCP", "-u", "restadmin", "-ppassword" ]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 30
+      start_period: 10s
 
   kafka:
     image: apache/kafka:4.4.0
-    container_name: kafka
     environment:
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_NODE_ID: 1
@@ -40,30 +39,28 @@ services:
       KAFKA_DEFAULT_REPLICATION_FACTOR: 1
       KAFKA_MIN_INSYNC_REPLICAS: 1
     ports:
-      - "9092:9092"
-      - "29092:29092"
+      - "${KAFKA_HOST_PORT:-9092}:9092"
+      - "${KAFKA_PLAINTEXT_HOST_PORT:-29092}:29092"
     healthcheck:
       test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 > /dev/null 2>&1" ]
-      interval: 20s
+      interval: 10s
       timeout: 5s
-      retries: 10
-      start_period: 60s
+      retries: 20
+      start_period: 20s
       
   auth-server:
-    container_name: auth-server
     image: domboeckli/spring-6-auth-server:0.0.11-snapshot
     ports:
-      - "9000:9000"
+      - "${AUTH_SERVER_HOST_PORT:-9000}:9000"
     expose:
       - 9000
     environment:
       SPRING_SECURITY_OAUTH2_AUTHORIZATION_SERVER_ISSUER: http://auth-server:9000
   
   rest-mvc:
-    container_name: rest-mvc
     image: domboeckli/spring-6-rest-mvc:0.0.4-snapshot
     ports:
-      - "8081:8081"
+      - "${REST_MVC_HOST_PORT:-8081}:8081"
     expose:
       - 8081
     environment:
@@ -93,48 +90,44 @@ services:
   # Each service overrides its Kafka bootstrap (default is [::1]:29092) to the in-network broker
   # and disables Spring Boot Docker Compose (it must not spawn its own broker inside the container).
   cold-micro-service:
-    container_name: cold-micro-service
     image: ghcr.io/dboeckli/spring-6-cold-micro-service:0.0.1-snapshot
     depends_on:
       kafka:
         condition: service_healthy
     ports:
-      - "8091:8081"
+      - "${COLD_MICROSERVICE_HOST_PORT:-8091}:8081"
     environment:
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       SPRING_APPLICATION_JSON: '{"spring":{"kafka":{"bootstrap-servers":"kafka:9092","admin":{"properties":{"bootstrap-servers":"kafka:9092"}},"consumer":{"bootstrap-servers":"kafka:9092"},"producer":{"bootstrap-servers":"kafka:9092"}}}}'
 
   cool-micro-service:
-    container_name: cool-micro-service
     image: ghcr.io/dboeckli/spring-6-cool-micro-service:0.0.1-snapshot
     depends_on:
       kafka:
         condition: service_healthy
     ports:
-      - "8092:8082"
+      - "${COOL_MICROSERVICE_HOST_PORT:-8092}:8082"
     environment:
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       SPRING_APPLICATION_JSON: '{"spring":{"kafka":{"bootstrap-servers":"kafka:9092","admin":{"properties":{"bootstrap-servers":"kafka:9092"}},"consumer":{"bootstrap-servers":"kafka:9092"},"producer":{"bootstrap-servers":"kafka:9092"}}}}'
 
   icecold-micro-service:
-    container_name: icecold-micro-service
     image: ghcr.io/dboeckli/spring-6-icecold-micro-service:0.0.1-snapshot
     depends_on:
       kafka:
         condition: service_healthy
     ports:
-      - "8090:8080"
+      - "${ICECOLD_MICROSERVICE_HOST_PORT:-8090}:8080"
     environment:
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       SPRING_APPLICATION_JSON: '{"spring":{"kafka":{"bootstrap-servers":"kafka:9092","admin":{"properties":{"bootstrap-servers":"kafka:9092"}},"consumer":{"bootstrap-servers":"kafka:9092"},"producer":{"bootstrap-servers":"kafka:9092"}}}}'
 
   gateway:
-    container_name: gateway
     image: domboeckli/spring-6-gateway:0.0.3-snapshot
     expose:
       - 8080
     ports:
-      - "8080:8080"
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
     environment:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://auth-server:9000
       SERVER_PORT: 8080
@@ -167,7 +160,6 @@ services:
         
   busybox:
     image: busybox:1.38.0
-    container_name: busybox
     depends_on:
       auth-server:
         condition: service_started
@@ -198,10 +190,10 @@ services:
             wget -qO- http://cool-micro-service:8082/actuator/health/readiness | grep -q '\"status\":\"UP\"' &&
             wget -qO- http://icecold-micro-service:8080/actuator/health/readiness | grep -q '\"status\":\"UP\"'
           " ]
-      start_period: 30s
-      interval: 15s
+      start_period: 15s
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
     command: >
       /bin/sh -c '
       while true; do

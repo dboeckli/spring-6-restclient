@@ -9,13 +9,6 @@ spring:
     virtual:
       enabled: true
 
-  docker:
-    compose:
-      enabled: true
-      stop:
-        command: down  
-      skip:
-        in-tests: false  
   
   security:
     oauth2:

@@ -11,8 +11,7 @@ and exposes a Thymeleaf web UI.
   tests, Helm lint/template. `./mvnw verify` also runs the unit tests.
 - Unit tests only: `./mvnw test`. Single test: `./mvnw test -Dtest=Spring6RestclientApplicationTest#methodName`.
 - `./mvnw clean install` additionally builds the Docker image and packages the Helm chart into
-  `target/helm/repo/`. Skip the Docker build with `-Dskip.docker.build=true` /
-  `-Dskip.start.stop.springboot=true`.
+  `target/helm/repo/`. Skip the Docker build with `-Dskip.docker.build=true`.
 - Start locally: `./mvnw spring-boot:run` (app on `:8085`, requires auth-server on `:9000` and
   rest-mvc on `:8081`).
 

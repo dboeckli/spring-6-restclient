@@ -13,9 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("it")
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
-class WebJarIntegrationIT {
+class WebJarTest {
 
     @Autowired
     private MockMvc mockMvc;

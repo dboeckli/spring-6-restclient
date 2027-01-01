@@ -20,9 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @AutoConfigureMetrics
-@ActiveProfiles("it")
+@ActiveProfiles("test")
 @Slf4j
-class ActuatorInfoIT {
+class ActuatorInfoTest {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
